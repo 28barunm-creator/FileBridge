@@ -1,0 +1,1145 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FileBridge - Excel Sharing</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: Arial, sans-serif;
+  background: #f2f5fb;
+  color: #192b45;
+  min-height: 100vh;
+}
+
+button, input, select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+.header {
+  background: #172b50;
+  color: white;
+  padding: 19px 6%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+}
+
+.logo {
+  font-size: 26px;
+  font-weight: bold;
+}
+
+.logo span {
+  color: #5cc7ff;
+}
+
+.header small {
+  display: block;
+  color: #cbd8eb;
+  margin-top: 5px;
+}
+
+.container {
+  width: 92%;
+  max-width: 960px;
+  margin: 32px auto;
+}
+
+.card {
+  background: white;
+  padding: 25px;
+  border-radius: 14px;
+  margin-bottom: 20px;
+  box-shadow: 0 5px 22px rgba(20,40,80,.06);
+}
+
+.login-card {
+  max-width: 430px;
+  margin: 55px auto;
+}
+
+h2 {
+  color: #172b50;
+  margin-bottom: 10px;
+}
+
+.subtitle {
+  color: #77869a;
+  font-size: 14px;
+  line-height: 1.6;
+  margin-bottom: 22px;
+}
+
+label {
+  display: block;
+  font-weight: 600;
+  font-size: 14px;
+  margin: 17px 0 8px;
+}
+
+select, input[type="password"], input[type="search"] {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #dce3ed;
+  border-radius: 8px;
+  background: white;
+  outline: none;
+}
+
+select:focus, input:focus {
+  border-color: #3286d6;
+}
+
+.primary-btn {
+  background: #287fd0;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  padding: 13px 18px;
+  font-weight: 600;
+}
+
+.primary-btn:hover {
+  background: #1768b6;
+}
+
+.primary-btn:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
+.secondary-btn {
+  background: #edf3fa;
+  color: #28415f;
+  border: none;
+  padding: 11px 15px;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+.login-btn {
+  width: 100%;
+  margin-top: 23px;
+}
+
+.logout-btn {
+  background: white;
+  color: #172b50;
+}
+
+.top-info, .file-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  flex-wrap: wrap;
+}
+
+.user-tag {
+  background: #e9f4ff;
+  color: #1768b6;
+  padding: 8px 13px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.upload-area {
+  border: 2px dashed #a9c9ed;
+  background: #f7fbff;
+  border-radius: 12px;
+  text-align: center;
+  padding: 30px 15px;
+}
+
+.upload-icon {
+  font-size: 38px;
+  margin-bottom: 12px;
+}
+
+.upload-area p {
+  color: #77869a;
+  font-size: 13px;
+  margin: 10px 0 17px;
+}
+
+.file-header {
+  margin-bottom: 18px;
+}
+
+.file-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.file-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 15px;
+  border: 1px solid #e6ebf2;
+  border-radius: 10px;
+}
+
+.file-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.excel-icon {
+  background: #e6f6ec;
+  color: #16834c;
+  padding: 12px;
+  border-radius: 9px;
+  font-weight: bold;
+}
+
+.file-info {
+  min-width: 0;
+}
+
+.file-name {
+  font-size: 14px;
+  font-weight: bold;
+  overflow-wrap: anywhere;
+}
+
+.file-meta {
+  color: #8792a5;
+  font-size: 12px;
+  margin-top: 5px;
+}
+
+.file-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.delete-btn {
+  background: #fff0f0;
+  color: #d33c3c;
+  border: none;
+  padding: 10px 12px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.empty {
+  text-align: center;
+  color: #8290a5;
+  padding: 35px 10px;
+  font-size: 14px;
+}
+
+.status {
+  padding: 12px;
+  border-radius: 8px;
+  margin-top: 15px;
+  font-size: 13px;
+  display: none;
+  overflow-wrap: anywhere;
+}
+
+.status.error {
+  display: block;
+  background: #fff0f0;
+  color: #bc3535;
+}
+
+.status.success {
+  display: block;
+  background: #eaf8ef;
+  color: #16834c;
+}
+
+.status.info {
+  display: block;
+  background: #eaf4ff;
+  color: #1768b6;
+}
+
+.footer {
+  text-align: center;
+  color: #9aa5b5;
+  font-size: 12px;
+  padding: 22px;
+}
+
+.hidden {
+  display: none !important;
+}
+
+@media(max-width: 600px) {
+  .header {
+    padding: 16px 5%;
+  }
+
+  .container {
+    margin: 22px auto;
+  }
+
+  .card {
+    padding: 19px;
+  }
+
+  .file-item {
+    align-items: flex-start;
+  }
+
+  .file-actions {
+    flex-direction: column;
+  }
+
+  .login-card {
+    margin: 35px auto;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header class="header">
+  <div>
+    <div class="logo">File<span>Bridge</span></div>
+    <small>Simple Excel File Sharing</small>
+  </div>
+
+  <button id="logoutBtn"
+          class="secondary-btn logout-btn hidden"
+          type="button">
+    Logout
+  </button>
+</header>
+
+<main class="container">
+
+  <!-- LOGIN -->
+
+  <section id="loginPage" class="card login-card">
+
+    <h2>Welcome to FileBridge</h2>
+
+    <p class="subtitle">
+      Sign in to access your shared Excel files.
+    </p>
+
+    <label for="accountSelect">Select your account</label>
+
+    <select id="accountSelect">
+      <option value="admin">Administrator</option>
+      <option value="friends">Friends</option>
+    </select>
+
+    <label for="password">Enter your password</label>
+
+    <input
+      type="password"
+      id="password"
+      placeholder="Enter your password"
+      autocomplete="current-password"
+    >
+
+    <button id="loginBtn"
+            class="primary-btn login-btn"
+            type="button">
+      Login
+    </button>
+
+    <div id="loginStatus" class="status"></div>
+
+  </section>
+
+
+  <!-- DASHBOARD -->
+
+  <section id="dashboard" class="hidden">
+
+    <section class="card">
+
+      <div class="top-info">
+        <div>
+          <h2>Dashboard</h2>
+          <p class="subtitle" style="margin:5px 0 0">
+            Manage and access your Excel files.
+          </p>
+        </div>
+
+        <span id="roleTag" class="user-tag">
+          Administrator
+        </span>
+      </div>
+
+    </section>
+
+
+    <!-- ADMIN UPLOAD -->
+
+    <section id="uploadSection" class="card">
+
+      <h2>Upload Excel File</h2>
+
+      <p class="subtitle">
+        Select Excel files to share with your friends.
+      </p>
+
+      <div class="upload-area">
+
+        <div class="upload-icon">📁</div>
+
+        <strong>Select your Excel files</strong>
+
+        <p>Supported formats: XLSX, XLS and CSV</p>
+
+        <input
+          type="file"
+          id="fileInput"
+          accept=".xlsx,.xls,.csv"
+          multiple
+          hidden
+        >
+
+        <button id="chooseFileBtn"
+                class="primary-btn"
+                type="button">
+          Choose Files
+        </button>
+
+      </div>
+
+      <div id="uploadStatus" class="status"></div>
+
+    </section>
+
+
+    <!-- SHARED FILES -->
+
+    <section class="card">
+
+      <div class="file-header">
+        <div>
+          <h2>Shared Files</h2>
+          <p class="subtitle" style="margin:5px 0 0">
+            All available Excel files.
+          </p>
+        </div>
+
+        <button id="refreshBtn"
+                class="secondary-btn"
+                type="button">
+          ↻ Refresh
+        </button>
+      </div>
+
+      <input
+        type="search"
+        id="searchInput"
+        placeholder="Search files..."
+      >
+
+      <div id="fileList" class="file-list">
+        <div class="empty">Loading files...</div>
+      </div>
+
+      <div id="fileStatus" class="status"></div>
+
+    </section>
+
+  </section>
+
+</main>
+
+<footer class="footer">
+  FileBridge © 2026 | Secure Excel File Sharing
+</footer>
+
+
+<script>
+
+// ====================================
+// 1. SUPABASE CONFIGURATION
+// ====================================
+
+const SUPABASE_URL =
+  "https://naktabsatwqfkgkbltzq.supabase.co";
+
+const SUPABASE_KEY =
+  "sb_publishable_NNXqIEB_a06qYWa_k3YMWQ_RGJNGWLF";
+
+const BUCKET = "excel-files";
+
+const ADMIN_EMAIL = "28barunm@gmail.com";
+
+const FRIENDS_EMAIL = "forallexcelsheet@gmail.com";
+
+const ADMIN_UID =
+  "67573365-fb1e-46ca-a82e-5d0a9467d67d";
+
+const FRIENDS_UID =
+  "93a71a84-c1fe-4258-a6f4-4d2fdfe2dca9";
+
+
+// ====================================
+// 2. CHECK SUPABASE LIBRARY
+// ====================================
+
+const loginPage = document.getElementById("loginPage");
+const dashboard = document.getElementById("dashboard");
+
+const accountSelect = document.getElementById("accountSelect");
+const passwordInput = document.getElementById("password");
+const loginBtn = document.getElementById("loginBtn");
+
+const logoutBtn = document.getElementById("logoutBtn");
+
+const loginStatus = document.getElementById("loginStatus");
+const uploadStatus = document.getElementById("uploadStatus");
+const fileStatus = document.getElementById("fileStatus");
+
+const uploadSection = document.getElementById("uploadSection");
+const fileInput = document.getElementById("fileInput");
+const fileList = document.getElementById("fileList");
+
+const roleTag = document.getElementById("roleTag");
+const searchInput = document.getElementById("searchInput");
+
+let db = null;
+let currentUser = null;
+let allFiles = [];
+
+
+// ====================================
+// 3. STATUS MESSAGES
+// ====================================
+
+function showStatus(element, message, type) {
+  element.textContent = message;
+  element.className = "status " + type;
+}
+
+function clearStatus(element) {
+  element.textContent = "";
+  element.className = "status";
+}
+
+
+// ====================================
+// 4. INITIALIZE SUPABASE
+// ====================================
+
+function initializeSupabase() {
+
+  if (!window.supabase ||
+      !window.supabase.createClient) {
+
+    showStatus(
+      loginStatus,
+      "Supabase library could not load. Check your internet connection and refresh the page.",
+      "error"
+    );
+
+    loginBtn.disabled = true;
+    return false;
+  }
+
+  try {
+
+    db = window.supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_KEY
+    );
+
+    return true;
+
+  } catch (error) {
+
+    showStatus(
+      loginStatus,
+      "Supabase initialization failed: " + error.message,
+      "error"
+    );
+
+    loginBtn.disabled = true;
+    return false;
+
+  }
+}
+
+
+// ====================================
+// 5. LOGIN
+// ====================================
+
+loginBtn.addEventListener("click", login);
+
+passwordInput.addEventListener("keydown", function(event) {
+  if (event.key === "Enter") {
+    login();
+  }
+});
+
+async function login() {
+
+  clearStatus(loginStatus);
+
+  if (!db) {
+    showStatus(
+      loginStatus,
+      "Supabase is not connected. Refresh the page.",
+      "error"
+    );
+    return;
+  }
+
+  const selectedAccount = accountSelect.value;
+  const password = passwordInput.value;
+
+  if (!password) {
+    showStatus(
+      loginStatus,
+      "Please enter your password.",
+      "error"
+    );
+    return;
+  }
+
+  const email =
+    selectedAccount === "admin"
+      ? ADMIN_EMAIL
+      : FRIENDS_EMAIL;
+
+  loginBtn.disabled = true;
+  loginBtn.textContent = "Logging in...";
+
+  try {
+
+    const { data, error } = await db.auth.signInWithPassword({
+      email: email,
+      password: password
+    });
+
+    if (error) throw error;
+
+    await openDashboard(data.session);
+
+    passwordInput.value = "";
+
+  } catch (error) {
+
+    showStatus(
+      loginStatus,
+      error.message || "Login failed.",
+      "error"
+    );
+
+  } finally {
+
+    loginBtn.disabled = false;
+    loginBtn.textContent = "Login";
+
+  }
+}
+
+
+// ====================================
+// 6. OPEN DASHBOARD
+// ====================================
+
+async function openDashboard(session) {
+
+  if (!session || !session.user) {
+    throw new Error("Please sign in again.");
+  }
+
+  const uid = session.user.id;
+
+  if (uid === ADMIN_UID) {
+
+    currentUser = "admin";
+
+  } else if (uid === FRIENDS_UID) {
+
+    currentUser = "friends";
+
+  } else {
+
+    await db.auth.signOut();
+
+    throw new Error(
+      "This account is not authorized for FileBridge."
+    );
+
+  }
+
+  loginPage.classList.add("hidden");
+  dashboard.classList.remove("hidden");
+  logoutBtn.classList.remove("hidden");
+
+  roleTag.textContent =
+    currentUser === "admin"
+      ? "Administrator"
+      : "Friends Account";
+
+  uploadSection.classList.toggle(
+    "hidden",
+    currentUser !== "admin"
+  );
+
+  await loadFiles();
+}
+
+
+// ====================================
+// 7. LOGOUT
+// ====================================
+
+logoutBtn.addEventListener("click", async function() {
+
+  logoutBtn.disabled = true;
+
+  try {
+
+    const { error } = await db.auth.signOut();
+
+    if (error) throw error;
+
+    currentUser = null;
+    allFiles = [];
+
+    dashboard.classList.add("hidden");
+    loginPage.classList.remove("hidden");
+    logoutBtn.classList.add("hidden");
+
+    fileList.innerHTML = "";
+
+    passwordInput.value = "";
+
+    clearStatus(loginStatus);
+    clearStatus(fileStatus);
+    clearStatus(uploadStatus);
+
+  } catch (error) {
+
+    alert("Logout failed: " + error.message);
+
+  } finally {
+
+    logoutBtn.disabled = false;
+
+  }
+
+});
+
+
+// ====================================
+// 8. LOAD FILES
+// ====================================
+
+async function loadFiles() {
+
+  if (!db || !currentUser) return;
+
+  fileList.innerHTML =
+    '<div class="empty">Loading files...</div>';
+
+  clearStatus(fileStatus);
+
+  try {
+
+    const { data, error } = await db.storage
+      .from(BUCKET)
+      .list("", {
+        limit: 100,
+        offset: 0,
+        sortBy: {
+          column: "created_at",
+          order: "desc"
+        }
+      });
+
+    if (error) throw error;
+
+    allFiles = (data || []).filter(
+      file => file.id !== null
+    );
+
+    renderFiles();
+
+  } catch (error) {
+
+    fileList.innerHTML =
+      '<div class="empty">Unable to load files.</div>';
+
+    showStatus(
+      fileStatus,
+      error.message,
+      "error"
+    );
+
+  }
+
+}
+
+
+// ====================================
+// 9. FORMAT FILE SIZE
+// ====================================
+
+function formatSize(bytes) {
+
+  if (bytes < 1024) return bytes + " B";
+
+  if (bytes < 1024 * 1024) {
+    return (bytes / 1024).toFixed(1) + " KB";
+  }
+
+  return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+
+}
+
+
+// ====================================
+// 10. FORMAT DATE
+// ====================================
+
+function formatDate(date) {
+
+  if (!date) return "Date unavailable";
+
+  return new Date(date).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric"
+  });
+
+}
+
+
+// ====================================
+// 11. DISPLAY FILES
+// ====================================
+
+function renderFiles() {
+
+  fileList.innerHTML = "";
+
+  const search =
+    searchInput.value.toLowerCase().trim();
+
+  const filtered = allFiles.filter(file =>
+    file.name.toLowerCase().includes(search)
+  );
+
+  if (filtered.length === 0) {
+
+    fileList.innerHTML =
+      '<div class="empty">No files found.</div>';
+
+    return;
+  }
+
+  filtered.forEach(file => {
+
+    const item = document.createElement("div");
+    item.className = "file-item";
+
+    const left = document.createElement("div");
+    left.className = "file-left";
+
+    const icon = document.createElement("div");
+    icon.className = "excel-icon";
+    icon.textContent = "X";
+
+    const info = document.createElement("div");
+    info.className = "file-info";
+
+    const name = document.createElement("div");
+    name.className = "file-name";
+    name.textContent = file.name;
+
+    const meta = document.createElement("div");
+    meta.className = "file-meta";
+
+    meta.textContent =
+      formatSize(Number(file.metadata?.size || 0)) +
+      " • " +
+      formatDate(file.created_at);
+
+    info.append(name, meta);
+    left.append(icon, info);
+
+    const actions = document.createElement("div");
+    actions.className = "file-actions";
+
+    const downloadBtn = document.createElement("button");
+
+    downloadBtn.className = "primary-btn";
+    downloadBtn.textContent = "Download";
+    downloadBtn.type = "button";
+
+    downloadBtn.addEventListener("click", function() {
+      downloadFile(file.name, downloadBtn);
+    });
+
+    actions.append(downloadBtn);
+
+    if (currentUser === "admin") {
+
+      const deleteBtn = document.createElement("button");
+
+      deleteBtn.className = "delete-btn";
+      deleteBtn.textContent = "Delete";
+      deleteBtn.type = "button";
+
+      deleteBtn.addEventListener("click", function() {
+        deleteFile(file.name, deleteBtn);
+      });
+
+      actions.append(deleteBtn);
+
+    }
+
+    item.append(left, actions);
+    fileList.append(item);
+
+  });
+
+}
+
+
+// ====================================
+// 12. SEARCH
+// ====================================
+
+searchInput.addEventListener("input", renderFiles);
+
+
+// ====================================
+// 13. REFRESH
+// ====================================
+
+document.getElementById("refreshBtn")
+  .addEventListener("click", loadFiles);
+
+
+// ====================================
+// 14. CHOOSE FILES
+// ====================================
+
+document.getElementById("chooseFileBtn")
+  .addEventListener("click", function() {
+    fileInput.click();
+  });
+
+
+// ====================================
+// 15. UPLOAD
+// ====================================
+
+fileInput.addEventListener("change", async function() {
+
+  const files = Array.from(fileInput.files);
+
+  if (!files.length) return;
+
+  if (currentUser !== "admin") {
+
+    showStatus(
+      uploadStatus,
+      "Only the administrator can upload files.",
+      "error"
+    );
+
+    fileInput.value = "";
+    return;
+
+  }
+
+  const allowed = /\.(xlsx|xls|csv)$/i;
+
+  for (const file of files) {
+
+    if (!allowed.test(file.name)) {
+
+      showStatus(
+        uploadStatus,
+        "Unsupported file: " + file.name,
+        "error"
+      );
+
+      fileInput.value = "";
+      return;
+
+    }
+
+  }
+
+  const chooseBtn =
+    document.getElementById("chooseFileBtn");
+
+  chooseBtn.disabled = true;
+
+  let successful = 0;
+  let failures = [];
+
+  try {
+
+    for (const file of files) {
+
+      showStatus(
+        uploadStatus,
+        "Uploading " + file.name + "...",
+        "info"
+      );
+
+      const safeName = file.name.replace(
+        /[^a-zA-Z0-9._-]/g,
+        "_"
+      );
+
+      const filePath =
+        Date.now() +
+        "_" +
+        Math.random().toString(36).slice(2, 9) +
+        "_" +
+        safeName;
+
+      const { error } = await db.storage
+        .from(BUCKET)
+        .upload(filePath, file, {
+          cacheControl: "3600",
+          upsert: false
+        });
+
+      if (error) {
+        failures.push(file.name + ": " + error.message);
+      } else {
+        successful++;
+      }
+
+    }
+
+    if (failures.length === 0) {
+
+      showStatus(
+        uploadStatus,
+        successful + " file(s) uploaded successfully!",
+        "success"
+      );
+
+    } else {
+
+      showStatus(
+        uploadStatus,
+        successful + " uploaded. Errors: " +
+        failures.join(" | "),
+        "error"
+      );
+
+    }
+
+    await loadFiles();
+
+  } catch (error) {
+
+    showStatus(
+      uploadStatus,
+      error.message,
+      "error"
+    );
+
+  } finally {
+
+    chooseBtn.disabled = false;
+    fileInput.value = "";
+
+  }
+
+});
+
+
+// ====================================
+// 16. DOWNLOAD
+// ====================================
+
+async function downloadFile(fileName, button) {
+
+  button.disabled = true;
+  button.textContent = "Downloading...";
+
+  try {
+
+    const { data, error } = await db.storage
+      .from(BUCKET)
+      .download(fileName);
+
+    if (error) throw error;
+
+    const url = URL.createObjectURL(data);
+
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = fileName;
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    setTimeout(function() {
+      URL.revokeObjectURL(url);
+    }, 60000);
+
+  } catch (error) {
+
+    alert("Download failed: " + error.message);
+
+  } finally {
+
+    button.disabled = false;
+    button.textContent = "Download";
+
+  }
+
+}
+
+
+// ====================================
+// 17. DELETE
+// ====================================
+
+async function deleteFile(fileName, button) {
+
+  if (currentUser !== "admin") {
+    alert("Only the administrator can delete files.");
+    return;
+  }
+
+  if (!confirm("Delete this file?\n\n" + fileName)) {
+    return;
+  }
+
+  button.disabled = 
